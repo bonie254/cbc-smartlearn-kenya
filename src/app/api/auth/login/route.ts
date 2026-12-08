@@ -33,11 +33,6 @@ export async function POST(request: NextRequest) {
             school: true,
           },
         },
-        guardianProfile: {
-          include: {
-            school: true,
-          },
-        },
       },
     })
 
@@ -63,12 +58,6 @@ export async function POST(request: NextRequest) {
         { status: 403 }
       )
     }
-
-    // Update last login
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { lastLoginAt: new Date() },
-    })
 
     // Set session cookie
     const cookieStore = await cookies()

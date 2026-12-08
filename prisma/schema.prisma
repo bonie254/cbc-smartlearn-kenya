@@ -1,5 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
+// This is your Prisma schema file for PostgreSQL
+// Compatible with Vercel deployment
 
 generator client {
   provider = "prisma-client-js"
@@ -10,10 +10,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ============================================
-// PLATFORM AND SCHOOL MANAGEMENT
-// ============================================
-
 model School {
   id                String    @id @default(uuid())
   name              String
@@ -21,66 +17,15 @@ model School {
   email             String    @unique
   phone             String?
   address           String?
-  county            String?
-  subCounty         String?
-  ward              String?
-  logoUrl           String?
-  status            SchoolStatus @default(PENDING)
-  approvedAt        DateTime?
-  approvedBy        String?
+  status            String    @default("PENDING")
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  settings          SchoolSettings?
   members           SchoolMembership[]
-  academicYears     AcademicYear[]
   classes           Class[]
-  subjects          Subject[]
   students          StudentProfile[]
   teachers          TeacherProfile[]
-  guardians         GuardianProfile[]
-  fileAssets        FileAsset[]
-  auditLogs         AuditLog[]
-
-  @@index([code])
-  @@index([status])
 }
-
-model SchoolSettings {
-  id                String    @id @default(uuid())
-  schoolId          String    @unique
-  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  // Academic settings
-  currentAcademicYear String?
-  currentTerm        String?
-  gradingSystem       String    @default("percentage")
-  passMark           Int       @default(50)
-  
-  // Feature flags
-  enableParentPortal     Boolean   @default(true)
-  enableAIAssistant      Boolean   @default(false)
-  enableNotifications    Boolean   @default(true)
-  
-  // Limits (for free tier management)
-  maxStudents            Int       @default(100)
-  maxTeachers            Int       @default(20)
-  maxStorageMb          Int       @default(1000)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-}
-
-enum SchoolStatus {
-  PENDING
-  ACTIVE
-  SUSPENDED
-  INACTIVE
-}
-
-// ============================================
-// USER MANAGEMENT AND AUTHENTICATION
-// ============================================
 
 model User {
   id                String    @id @default(uuid())
@@ -88,44 +33,14 @@ model User {
   passwordHash      String
   firstName         String
   lastName          String
-  phone             String?
-  avatarUrl         String?
-  role              Role      @default(STUDENT)
-  status            UserStatus @default(ACTIVE)
-  lastLoginAt       DateTime?
-  emailVerified     Boolean   @default(false)
-  emailVerifiedAt   DateTime?
+  role              String    @default("STUDENT")
+  status            String    @default("ACTIVE")
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   schoolMembership  SchoolMembership?
   teacherProfile    TeacherProfile?
   studentProfile    StudentProfile?
-  guardianProfile   GuardianProfile?
-  auditLogs         AuditLog[]
-  notifications     Notification[]
-  
-  // For platform super admin
-  isPlatformAdmin   Boolean   @default(false)
-
-  @@index([email])
-  @@index([role])
-  @@index([status])
-}
-
-enum Role {
-  PLATFORM_ADMIN
-  SCHOOL_ADMIN
-  TEACHER
-  STUDENT
-  GUARDIAN
-}
-
-enum UserStatus {
-  ACTIVE
-  SUSPENDED
-  INACTIVE
-  PENDING_VERIFICATION
 }
 
 model SchoolMembership {
@@ -134,23 +49,14 @@ model SchoolMembership {
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   schoolId          String
   school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  // School-specific role (for users who can have different roles per school)
-  schoolRole        Role      @default(STUDENT)
-  
-  // Permissions
-  permissions       String[]  // JSON array of permission strings
-  
+  schoolRole        String    @default("STUDENT")
+  permissions       String?
   joinedAt          DateTime  @default(now())
+  createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   @@unique([userId, schoolId])
-  @@index([schoolId])
 }
-
-// ============================================
-// ROLE-SPECIFIC PROFILES
-// ============================================
 
 model TeacherProfile {
   id                String    @id @default(uuid())
@@ -158,26 +64,13 @@ model TeacherProfile {
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   schoolId          String
   school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  tscNumber         String?   @unique
-  employeeId        String?
-  qualifications    String[]  // Array of qualification strings
-  subjects          String[]  // Array of subject IDs
-  dateOfBirth       DateTime?
-  gender            Gender?
-  nationalId        String?
-  
+  tscNumber         String?
+  qualifications    String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  classAssignments  TeacherClassAssignment[]
   assignments       Assignment[]
-  markingRecords    MarkingRecord[]
-  feedback          TeacherFeedback[]
-  interventionPlans InterventionPlan[]
-
-  @@index([schoolId])
-  @@index([tscNumber])
+  classAssignments  TeacherClassAssignment[]
 }
 
 model StudentProfile {
@@ -186,127 +79,33 @@ model StudentProfile {
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   schoolId          String
   school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
   admissionNumber   String
-  grade             Grade
-  dateOfBirth       DateTime?
-  gender            Gender?
-  nationalId        String?
-  
-  // Guardian information
-  guardianId        String?
-  guardian          GuardianProfile? @relation("StudentGuardian", fields: [guardianId], references: [id])
-  
+  grade             String
+  guardianName      String?
+  guardianPhone     String?
+  guardianEmail     String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   enrollments       ClassEnrollment[]
-  allocations       AssignmentAllocation[]
   submissions       AssignmentSubmission[]
-  assessmentAttempts AssessmentAttempt[]
-  competencyProgress CompetencyProgress[]
-  learningEvidence  LearningEvidence[]
-  learningGaps      LearningGap[]
-  achievements      Achievement[]
-
-  @@unique([schoolId, admissionNumber])
-  @@index([schoolId])
-  @@index([grade])
-}
-
-model GuardianProfile {
-  id                String    @id @default(uuid())
-  userId            String    @unique
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  schoolId          String
-  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  nationalId        String?
-  relationship      String    // Father, Mother, Guardian, etc.
-  occupation        String?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  students          StudentProfile[] @relation("StudentGuardian")
-  notifications     Notification[]
-
-  @@index([schoolId])
-}
-
-enum Gender {
-  MALE
-  FEMALE
-  OTHER
-}
-
-// ============================================
-// ACADEMIC STRUCTURE
-// ============================================
-
-model AcademicYear {
-  id                String    @id @default(uuid())
-  schoolId          String
-  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  name              String    // e.g., "2024-2025"
-  startDate         DateTime
-  endDate           DateTime
-  isActive          Boolean   @default(false)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  terms             Term[]
-
-  @@unique([schoolId, name])
-  @@index([schoolId])
-}
-
-model Term {
-  id                String    @id @default(uuid())
-  academicYearId    String
-  academicYear      AcademicYear @relation(fields: [academicYearId], references: [id], onDelete: Cascade)
-  
-  name              String    // Term 1, Term 2, Term 3
-  startDate         DateTime
-  endDate           DateTime
-  isActive          Boolean   @default(false)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@unique([academicYearId, name])
+  allocations       AssignmentAllocation[]
 }
 
 model Class {
   id                String    @id @default(uuid())
   schoolId          String
   school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  name              String    // e.g., "Grade 1A", "Grade 2B"
-  grade             Grade
-  stream            String?   // A, B, C, etc.
+  name              String
+  grade             String
+  stream            String?
   capacity          Int       @default(40)
-  
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   enrollments       ClassEnrollment[]
   teacherAssignments TeacherClassAssignment[]
   allocations       AssignmentAllocation[]
-
-  @@unique([schoolId, grade, stream])
-  @@index([schoolId])
-  @@index([grade])
-}
-
-enum Grade {
-  GRADE_1
-  GRADE_2
-  GRADE_3
-  GRADE_4
-  GRADE_5
 }
 
 model ClassEnrollment {
@@ -315,22 +114,12 @@ model ClassEnrollment {
   class             Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
   studentId         String
   student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
   enrollmentDate    DateTime  @default(now())
-  status            EnrollmentStatus @default(ACTIVE)
-  
+  status            String    @default("ACTIVE")
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   @@unique([classId, studentId])
-  @@index([studentId])
-}
-
-enum EnrollmentStatus {
-  ACTIVE
-  TRANSFERRED
-  WITHDRAWN
-  COMPLETED
 }
 
 model TeacherClassAssignment {
@@ -339,269 +128,29 @@ model TeacherClassAssignment {
   class             Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
   teacherId         String
   teacher           TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  subjectId         String?
-  subject           Subject?  @relation(fields: [subjectId], references: [id])
-  
-  role              ClassRole @default(CLASS_TEACHER)
+  role              String    @default("CLASS_TEACHER")
   assignedAt        DateTime  @default(now())
-  
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  @@unique([classId, teacherId, subjectId])
-  @@index([teacherId])
+  @@unique([classId, teacherId])
 }
-
-enum ClassRole {
-  CLASS_TEACHER
-  SUBJECT_TEACHER
-  ASSISTANT_TEACHER
-}
-
-model Subject {
-  id                String    @id @default(uuid())
-  schoolId          String
-  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  code              String
-  name              String
-  description       String?
-  learningArea      String?   // e.g., "Mathematics", "English", "Kiswahili"
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  teacherAssignments TeacherClassAssignment[]
-  assignments       Assignment[]
-
-  @@unique([schoolId, code])
-  @@index([schoolId])
-}
-
-// ============================================
-// CBC CURRICULUM MANAGEMENT
-// ============================================
-
-model CurriculumVersion {
-  id                String    @id @default(uuid())
-  name              String    // e.g., "CBC 2024"
-  description       String?
-  kicdReference     String?
-  isActive          Boolean   @default(true)
-  effectiveFrom     DateTime  @default(now())
-  
-  grades            GradeLevel[]
-  strands           Strand[]
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-}
-
-model GradeLevel {
-  id                String    @id @default(uuid())
-  curriculumVersionId String
-  curriculumVersion CurriculumVersion @relation(fields: [curriculumVersionId], references: [id], onDelete: Cascade)
-  
-  grade             Grade
-  description       String?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@unique([curriculumVersionId, grade])
-}
-
-model Strand {
-  id                String    @id @default(uuid())
-  curriculumVersionId String
-  curriculumVersion CurriculumVersion @relation(fields: [curriculumVersionId], references: [id], onDelete: Cascade)
-  
-  code              String
-  name              String
-  grade             Grade
-  learningArea      String
-  description       String?
-  order             Int       @default(0)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  subStrands        SubStrand[]
-
-  @@unique([curriculumVersionId, code])
-  @@index([curriculumVersionId])
-  @@index([grade])
-}
-
-model SubStrand {
-  id                String    @id @default(uuid())
-  strandId          String
-  strand            Strand    @relation(fields: [strandId], references: [id], onDelete: Cascade)
-  
-  code              String
-  name              String
-  description       String?
-  order             Int       @default(0)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  learningOutcomes  LearningOutcome[]
-
-  @@unique([strandId, code])
-  @@index([strandId])
-}
-
-model LearningOutcome {
-  id                String    @id @default(uuid())
-  subStrandId       String
-  subStrand         SubStrand @relation(fields: [subStrandId], references: [id], onDelete: Cascade)
-  
-  code              String
-  outcome           String
-  description       String?
-  order             Int       @default(0)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  lessons           Lesson[]
-  competencyProgress CompetencyProgress[]
-
-  @@unique([subStrandId, code])
-  @@index([subStrandId])
-}
-
-model Lesson {
-  id                String    @id @default(uuid())
-  learningOutcomeId String
-  learningOutcome   LearningOutcome @relation(fields: [learningOutcomeId], references: [id], onDelete: Cascade)
-  
-  title             String
-  objectives        String[]
-  activities        String[]
-  resources         String[]
-  durationMinutes   Int       @default(40)
-  order             Int       @default(0)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  learningResources LearningResource[]
-
-  @@index([learningOutcomeId])
-}
-
-model LearningResource {
-  id                String    @id @default(uuid())
-  lessonId          String?
-  lesson            Lesson?   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
-  
-  title             String
-  type              ResourceType
-  url               String?
-  fileAssetId       String?
-  description       String?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@index([lessonId])
-}
-
-enum ResourceType {
-  DOCUMENT
-  VIDEO
-  AUDIO
-  IMAGE
-  INTERACTIVE
-  EXTERNAL_LINK
-}
-
-// ============================================
-// ASSIGNMENT MANAGEMENT
-// ============================================
 
 model Assignment {
   id                String    @id @default(uuid())
   schoolId          String
   teacherId         String
-  subjectId         String?
-  
-  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
   teacher           TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  subject           Subject?  @relation(fields: [subjectId], references: [id])
-  
   title             String
   description       String
-  instructions      String
-  grade             Grade
-  
-  // Curriculum mapping
-  strandId          String?
-  subStrandId       String?
-  learningOutcomeIds String[] // Array of LearningOutcome IDs
-  
-  // Timing
-  scheduledDate     DateTime
+  grade             String
   deadline          DateTime
-  
-  // Marking
   totalMarks        Int       @default(100)
-  passingMarks      Int       @default(50)
-  
-  // Status
-  status            AssignmentStatus @default(DRAFT)
-  
+  status            String    @default("DRAFT")
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
-  questions         AssignmentQuestion[]
   allocations       AssignmentAllocation[]
-
-  @@index([schoolId])
-  @@index([teacherId])
-  @@index([status])
-}
-
-enum AssignmentStatus {
-  DRAFT
-  PUBLISHED
-  ASSIGNED
-  CLOSED
-}
-
-model AssignmentQuestion {
-  id                String    @id @default(uuid())
-  assignmentId      String
-  assignment        Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
-  
-  type              QuestionType
-  question          String
-  options           String[]  // For MCQ, matching
-  correctAnswer     String?
-  marks             Int       @default(1)
-  order             Int       @default(0)
-  explanation       String?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  submissionAnswers SubmissionAnswer[]
-
-  @@index([assignmentId])
-}
-
-enum QuestionType {
-  MULTIPLE_CHOICE
-  TRUE_FALSE
-  MULTIPLE_SELECT
-  MATCHING
-  FILL_BLANK
-  NUMERICAL
-  SHORT_ANSWER
-  ESSAY
-  READING_COMPREHENSION
 }
 
 model AssignmentAllocation {
@@ -612,478 +161,24 @@ model AssignmentAllocation {
   class             Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
   studentId         String?
   student           StudentProfile? @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  allocatedAt       DateTime  @default(now())
   dueDate           DateTime
-  
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
   @@unique([assignmentId, classId, studentId])
-  @@index([assignmentId])
-  @@index([studentId])
 }
 
 model AssignmentSubmission {
   id                String    @id @default(uuid())
   allocationId      String
   studentId         String
-  
-  allocation        AssignmentAllocation @relation(fields: [allocationId], references: [id], onDelete: Cascade)
   student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  status            SubmissionStatus @default(NOT_STARTED)
-  startedAt         DateTime?
+  status            String    @default("NOT_STARTED")
   submittedAt       DateTime?
-  
-  totalMarks        Int?
   obtainedMarks     Int?
-  percentage        Float?
-  
+  totalMarks        Int?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
-
-  answers           SubmissionAnswer[]
-  attachments       SubmissionAttachment[]
-  markingRecords    MarkingRecord[]
-  feedback          TeacherFeedback[]
 
   @@unique([allocationId, studentId])
-  @@index([studentId])
-  @@index([status])
-}
-
-enum SubmissionStatus {
-  NOT_STARTED
-  IN_PROGRESS
-  SUBMITTED
-  LATE
-  UNDER_REVIEW
-  MARKED
-  FEEDBACK_RELEASED
-  COMPLETED
-}
-
-model SubmissionAnswer {
-  id                String    @id @default(uuid())
-  submissionId      String
-  questionId        String
-  
-  submission        AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  question          AssignmentQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  
-  answer            String
-  isCorrect         Boolean?
-  marksObtained     Int?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@index([submissionId])
-  @@index([questionId])
-}
-
-model SubmissionAttachment {
-  id                String    @id @default(uuid())
-  submissionId      String
-  submission        AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  
-  fileAssetId       String
-  fileName          String
-  fileType          String
-  fileSize          Int
-  
-  createdAt         DateTime  @default(now())
-
-  @@index([submissionId])
-}
-
-// ============================================
-// ASSESSMENT AND MARKING
-// ============================================
-
-model Assessment {
-  id                String    @id @default(uuid())
-  schoolId          String
-  teacherId         String
-  subjectId         String?
-  
-  title             String
-  description       String?
-  grade             Grade
-  type              AssessmentType
-  
-  totalMarks        Int       @default(100)
-  durationMinutes   Int?
-  passingMarks      Int       @default(50)
-  
-  scheduledDate     DateTime
-  status            AssessmentStatus @default(DRAFT)
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  attempts          AssessmentAttempt[]
-
-  @@index([schoolId])
-  @@index([teacherId])
-}
-
-enum AssessmentType {
-  FORMATIVE
-  SUMMATIVE
-  DIAGNOSTIC
-  PRACTICE_QUIZ
-}
-
-enum AssessmentStatus {
-  DRAFT
-  PUBLISHED
-  IN_PROGRESS
-  COMPLETED
-  CANCELLED
-}
-
-model AssessmentAttempt {
-  id                String    @id @default(uuid())
-  assessmentId      String
-  studentId         String
-  
-  assessment        Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  attemptNumber     Int       @default(1)
-  startedAt         DateTime  @default(now())
-  completedAt       DateTime?
-  
-  totalMarks        Int?
-  obtainedMarks     Int?
-  percentage        Float?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  results           AssessmentResult[]
-
-  @@unique([assessmentId, studentId, attemptNumber])
-  @@index([studentId])
-}
-
-model AssessmentResult {
-  id                String    @id @default(uuid())
-  attemptId         String
-  attempt           AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
-  
-  questionId        String
-  answer            String
-  isCorrect         Boolean
-  marksObtained     Int
-  
-  createdAt         DateTime  @default(now())
-
-  @@index([attemptId])
-}
-
-model MarkingRecord {
-  id                String    @id @default(uuid())
-  submissionId      String
-  teacherId         String
-  
-  submission        AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  teacher           TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  
-  marksObtained     Int
-  totalMarks        Int
-  comments          String?
-  markedAt          DateTime  @default(now())
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@index([submissionId])
-  @@index([teacherId])
-}
-
-model Rubric {
-  id                String    @id @default(uuid())
-  name              String
-  description       String?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  criteria          RubricCriterion[]
-}
-
-model RubricCriterion {
-  id                String    @id @default(uuid())
-  rubricId          String
-  rubric            Rubric    @relation(fields: [rubricId], references: [id], onDelete: Cascade)
-  
-  description       String
-  maxMarks          Int
-  levels            String[]  // JSON array of level descriptions
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@index([rubricId])
-}
-
-model TeacherFeedback {
-  id                String    @id @default(uuid())
-  submissionId      String
-  teacherId         String
-  
-  submission        AssignmentSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
-  teacher           TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  
-  feedback          String
-  isPublic          Boolean   @default(false) // If true, visible to student
-  releasedAt        DateTime?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@index([submissionId])
-  @@index([teacherId])
-}
-
-// ============================================
-// COMPETENCY TRACKING AND INTERVENTIONS
-// ============================================
-
-model CompetencyProgress {
-  id                String    @id @default(uuid())
-  studentId         String
-  learningOutcomeId String
-  
-  student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  learningOutcome   LearningOutcome @relation(fields: [learningOutcomeId], references: [id], onDelete: Cascade)
-  
-  status            CompetencyStatus @default(NOT_ATTEMPTED)
-  attempts          Int       @default(0)
-  lastAttemptedAt   DateTime?
-  masteredAt        DateTime?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@unique([studentId, learningOutcomeId])
-  @@index([studentId])
-  @@index([learningOutcomeId])
-}
-
-enum CompetencyStatus {
-  NOT_ATTEMPTED
-  IN_PROGRESS
-  DEMONSTRATED
-  MASTERED
-  NEEDS_REINFORCEMENT
-}
-
-model LearningEvidence {
-  id                String    @id @default(uuid())
-  studentId         String
-  
-  student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  evidenceType      EvidenceType
-  description       String
-  assignmentId      String?
-  assessmentId      String?
-  fileAssetId       String?
-  
-  createdAt         DateTime  @default(now())
-
-  @@index([studentId])
-}
-
-enum EvidenceType {
-  ASSIGNMENT_SUBMISSION
-  ASSESSMENT_RESULT
-  PROJECT_WORK
-  CLASS_ACTIVITY
-  OBSERVATION
-}
-
-model LearningGap {
-  id                String    @id @default(uuid())
-  studentId         String
-  learningOutcomeId String
-  
-  student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  identifiedAt      DateTime  @default(now())
-  severity          GapSeverity
-  description       String?
-  resolvedAt        DateTime?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@index([studentId])
-  @@index([resolvedAt])
-}
-
-enum GapSeverity {
-  MILD
-  MODERATE
-  SEVERE
-}
-
-model InterventionPlan {
-  id                String    @id @default(uuid())
-  studentId         String
-  teacherId         String
-  
-  student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  teacher           TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
-  
-  title             String
-  description       String
-  strategies        String[]
-  resources         String[]
-  targetDate        DateTime
-  
-  status            InterventionStatus @default(ACTIVE)
-  startedAt         DateTime  @default(now())
-  completedAt       DateTime?
-  
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-
-  @@index([studentId])
-  @@index([teacherId])
-  @@index([status])
-}
-
-enum InterventionStatus {
-  ACTIVE
-  IN_PROGRESS
-  COMPLETED
-  CANCELLED
-}
-
-// ============================================
-// NOTIFICATIONS AND ACHIEVEMENTS
-// ============================================
-
-model Notification {
-  id                String    @id @default(uuid())
-  userId            String
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  guardianId        String?
-  guardian          GuardianProfile? @relation(fields: [guardianId], references: [id], onDelete: Cascade)
-  
-  type              NotificationType
-  title             String
-  message           String
-  data              String?   // JSON string for additional data
-  
-  isRead            Boolean   @default(false)
-  readAt            DateTime?
-  
-  createdAt         DateTime  @default(now())
-
-  @@index([userId])
-  @@index([isRead])
-}
-
-enum NotificationType {
-  ASSIGNMENT_ALLOCATED
-  ASSIGNMENT_DUE_SOON
-  ASSIGNMENT_OVERDUE
-  SUBMISSION_RECEIVED
-  FEEDBACK_RELEASED
-  ASSESSMENT_SCHEDULED
-  ACHIEVEMENT_EARNED
-  INTERVENTION_ASSIGNED
-  SYSTEM_ANNOUNCEMENT
-}
-
-model Achievement {
-  id                String    @id @default(uuid())
-  studentId         String
-  student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  
-  type              AchievementType
-  title             String
-  description       String
-  badgeUrl          String?
-  
-  earnedAt          DateTime  @default(now())
-
-  @@index([studentId])
-}
-
-enum AchievementType {
-  PERFECT_SCORE
-  IMPROVEMENT
-  CONSISTENCY
-  MASTERY
-  PARTICIPATION
-  COMPLETION
-}
-
-// ============================================
-// FILE STORAGE
-// ============================================
-
-model FileAsset {
-  id                String    @id @default(uuid())
-  schoolId          String
-  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  
-  fileName          String
-  originalName      String
-  mimeType          String
-  fileSize          Int
-  storagePath       String
-  bucket            String    @default("learning-materials")
-  
-  uploadedBy        String
-  category          FileCategory
-  
-  createdAt         DateTime  @default(now())
-
-  @@index([schoolId])
-  @@index([category])
-}
-
-enum FileCategory {
-  LEARNING_MATERIAL
-  ASSIGNMENT_ATTACHMENT
-  SUBMISSION
-  TEACHER_RESOURCE
-  STUDENT_WORK
-  PROFILE_IMAGE
-  SCHOOL_LOGO
-}
-
-// ============================================
-// AUDIT LOGGING
-// ============================================
-
-model AuditLog {
-  id                String    @id @default(uuid())
-  schoolId          String
-  userId            String
-  
-  school            School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
-  action            String
-  entityType        String
-  entityId          String
-  changes           String?   // JSON string of changes
-  ipAddress         String?
-  userAgent         String?
-  
-  createdAt         DateTime  @default(now())
-
-  @@index([schoolId])
-  @@index([userId])
-  @@index([entityType])
-  @@index([createdAt])
 }
