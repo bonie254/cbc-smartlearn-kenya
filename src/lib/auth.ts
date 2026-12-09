@@ -29,11 +29,6 @@ export async function getSession() {
             school: true,
           },
         },
-        guardianProfile: {
-          include: {
-            school: true,
-          },
-        },
       },
     })
 

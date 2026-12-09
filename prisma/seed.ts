@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client'
 import { hashPassword } from '../src/lib/auth'
+import { assignmentTemplates } from '../src/lib/assignment-templates'
 
 const prisma = new PrismaClient()
 
@@ -106,6 +107,15 @@ async function main() {
     },
   })
   console.log('✅ Test class created:', testClass.name)
+
+  for (const { id, ...template } of assignmentTemplates) {
+    await prisma.assignmentTemplate.upsert({
+      where: { id },
+      update: template,
+      create: { id, ...template },
+    })
+  }
+  console.log(`✅ ${assignmentTemplates.length} assignment templates seeded`)
 
   console.log('\n🎉 Seed completed successfully!')
   console.log('\n📝 Test Credentials:')
