@@ -41,6 +41,7 @@ model User {
   schoolMembership  SchoolMembership?
   teacherProfile    TeacherProfile?
   studentProfile    StudentProfile?
+  assignmentsCreated Assignment[]
 }
 
 model SchoolMembership {
@@ -136,13 +137,38 @@ model TeacherClassAssignment {
   @@unique([classId, teacherId])
 }
 
+model AssignmentTemplate {
+  id                String    @id @default(uuid())
+  title             String
+  subject           String
+  grade             String
+  strand            String?
+  description       String
+  instructions      String?
+  questions         String[]  @default([])
+  totalMarks        Int       @default(20)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  assignments       Assignment[]
+
+  @@index([subject, grade])
+}
+
 model Assignment {
   id                String    @id @default(uuid())
   schoolId          String
-  teacherId         String
-  teacher           TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  teacherId         String?
+  teacher           TeacherProfile? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  createdById       String?
+  createdBy         User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  templateId        String?
+  template          AssignmentTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
   title             String
+  subject           String?
   description       String
+  instructions      String?
+  questions         String[]  @default([])
   grade             String
   deadline          DateTime
   totalMarks        Int       @default(100)
